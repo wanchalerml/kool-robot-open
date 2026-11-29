@@ -37,6 +37,12 @@ SHAFT_L_LAT, SHAFT_L_MED = 22.0, 25.5            # เพลายื่น: ฝ
 SHAFT_FLAT, SHAFT_M = 12.0, 14.0
 NUT_R = 12.7                                     # น็อต M14 บาง AF22 (มุม)
 CABLE_D, CABLE_BEND_R = 8.0, 16.0               # MEASURE
+# 29 พ.ย. ทางสายเท้า → ขา (คำขอ #1 เพิ่มเติม robot-drive): รางเปิด +y + ฝา · ต่อปลายรางข้ามดุมไปที่ (±6, 50) · รางรองเปิดบนถึง y 51
+CH_R, CH_W = CABLE_D / 2 + 0.5, 13.0            # ช่องรางสาย: ครึ่งกว้างในระนาบ 4.5 · กว้างตามแกน y 13 (มอเตอร์ 8 + ToF 4)
+RAIL_END = (6.0, 50.0)                          # ปลายรางเหนือดุมคาน (x ±6 · z 50 เหนือฝาปุ่ม r 36)
+TR_HX, TR_Z0, TR_Z1, RAIL_Y_END = 11.0, 42.0, 62.0, 51.0   # รางรอง: ใน x ±11 · พื้น z 42 · ขอบ 62 · ปลาย y 51 (ยุบสุด 18 ยังห่างเปลือกหน้าแข้ง r 47.5)
+INS_R, INS_L = 2.0, 5.5                         # heat-set M3
+WIN_SH = (11.0, 33.0)                           # หน้าต่างท่อขาด้านใน (+y) เหนือก้นท่อ 11–33 (กว้าง 14 · เจาะรูต่อกัน+ตะไบ) · ช่องปลอกท่อซ็อกเก็ตกว้าง 16
 # ---------------- ตำแหน่ง ----------------
 FOOT_Y = -102.0                                 # กลางเท้าขวา (จาก AI · ขาตรง)
 AXLE_Z = WD / 2                                 # 64
@@ -173,6 +179,11 @@ def d_shape(x, r, flat):
     return Point(x, DZ).buffer(r, 64).intersection(Polygon([(x - 50, DZ - 50), (x + 50, DZ - 50), (x + 50, DZ + flat), (x - 50, DZ + flat)]))
 
 
+def rail_boss(s):
+    """เสา heat-set ฝารางสาย 2 จุด/ราง: ใต้แหวนข้องอ + ข้างหักมุมกลางราง (ห่างแกนช่อง ≥ 8.8)"""
+    return [(s * HALF_WB, DZ - 19.0 - 3.5), (s * 53.0, 14.0)]
+
+
 def plate_outline():
     g = bone()
     holes = [Point(0, 0).buffer(SLEEVE_OD / 2 if PETG else 12.0, 64)]   # พิมพ์: แบริ่ง 6901 อัดตรง ⌀24.1 · Al: รูเพลา ⌀24
@@ -280,6 +291,10 @@ def build():
     sock = sock - cyl((0, 0, (STOP_Z + tube_bot) / 2), "z", 3.4, tube_bot - STOP_Z + 2)   # รูน็อต M6 ยืดสุด
     for s in (-1, 1):
         sock = sock - cyl((s * ROD_X, 0, SB + 9), "z", ROD_D / 2 - 0.1, 18.02)
+    # 29 พ.ย. ทางสายขา (คำขอ #1 เพิ่มเติม robot-drive): สายเดินในช่องเปลือกหน้าแข้งด้านใน (+y) ที่ r 40–48 → บากขอบแผ่นซ็อกเก็ต r 37.5–40
+    #   → เหนือแผ่น = ช่องว่างรอบปลอกท่อ (r 25–45 · z 108–158) = จุดต่อสายยาว (ถอดเปลือกหน้าแข้งถึง) → ช่องปลอกท่อ + หน้าต่างท่อขา 14×22 → ในท่อขึ้นสะโพก
+    sock = sock - box((-7.0, 37.5, SB - 0.1), (7.0, SOCK_R + 1.0, SB + SOCK_T + 0.1))
+    sock = sock - box((-8.0, TUBE_D / 2 - 1.0, tube_bot + WIN_SH[0]), (8.0, TUBE_D / 2 + 6.0, tube_bot + WIN_SH[1]))
     parts["ซ็อกเก็ตขา"] = from_man(sock); cols["ซ็อกเก็ตขา"] = DARK
     parts["หัวกันยุบ_TPU"] = from_man(cyl((0, 0, STOP_Z + 4), "z", 7.0, 8, 48) - cyl((0, 0, STOP_Z + 4), "z", 3.4, 10)); cols["หัวกันยุบ_TPU"] = TPU
     rods = cyl((-ROD_X, 0, (ROD_BOT + SB + 18) / 2), "z", ROD_D / 2, SB + 18 - ROD_BOT) + cyl((ROD_X, 0, (ROD_BOT + SB + 18) / 2), "z", ROD_D / 2, SB + 18 - ROD_BOT)
@@ -313,6 +328,7 @@ def build():
             for (x, z) in LIGHTEN:
                 cov = cov - (cyl_y(x, z, 7.0, yB - sy * 1.0, yB + sy * 0.1, 48) - cyl_y(x, z, 5.5, yB - sy * 1.2, yB + sy * 0.2, 48))
         ring_r = 19.0 if PETG else 16.0                          # PETG: ครอบหลุม D (r 17)
+        lid = None
         for s in (-1, 1):
             x = s * HALF_WB
             if cov is not None:
@@ -322,19 +338,36 @@ def build():
                 cap = cyl_y(x, DZ, ring_r, yB, y_end - 2.0, 48) - cyl_y(x, DZ, NUT_R + (3.3 if PETG else 1.0), yA + 0.1, y_end, 48)
                 cap = cap + (to_man(trimesh.creation.icosphere(subdivisions=3, radius=ring_r).apply_scale([1, 0.25, 1]).apply_translation([x, y_end - 2.0, DZ])) - cyl_y(x, DZ, 25, y_end - 2.0 + 0.01, 0))
                 cov = cap if cov is None else cov + cap
-            else:                                                # ข้องอสาย + รางสายตามแขนถึงบนคาน
-                y_exit = BODY_W / 2 + SHAFT_L_MED
-                yc = max(y_exit, yB + 6.0) + CABLE_BEND_R
-                ring = cyl_y(x, DZ, ring_r, yB, yc + CABLE_D / 2 + 2.5, 48) - cyl_y(x, DZ, ring_r - 2.3, yA - 0.1, yc + CABLE_D / 2 + 0.5, 48)
-                path = LineString([(x, DZ), (s * HALF_WB * 0.55, DZ * 0.45), (s * 44.0, 14.0)])
-                duct = extrude_xz(path.buffer(CABLE_D / 2 + 2.5, cap_style=1), yc - CABLE_D / 2 - 2.5, yc + CABLE_D / 2 + 2.5) \
-                    - extrude_xz(path.buffer(CABLE_D / 2 + 0.5, cap_style=1), yc - CABLE_D / 2 - 0.5, yc + CABLE_D / 2 + 0.5)
-                web = extrude_xz(path.buffer(4.0, cap_style=1), yB, yc - CABLE_D / 2 - 2.0)
+            else:                                                # ข้องอสาย + รางสายตามแขน → ข้ามดุมคาน → รางรองสายเข้าหน้าแข้ง (คำขอ #1 เพิ่มเติม robot-drive 29 พ.ย.)
+                # 29 พ.ย.: รางเปิดด้าน +y + ฝาขัน M3 (หัวปลั๊กมอเตอร์ลอดรางปิดไม่ได้ → วางสายลงรางแล้วปิดฝา) · กว้างใน 13 (สายมอเตอร์ 8 + สาย ToF 4)
+                y_lo = max(BODY_W / 2 + SHAFT_L_MED, yB + 6.0) + CABLE_BEND_R - CABLE_D / 2 - 0.5     # ผิวในด้าน −y (เท่าเดิม 81.5)
+                y_hi = y_lo + CH_W
+                path = LineString([(x, DZ), (s * HALF_WB * 0.55, DZ * 0.45), (s * 44.0, 14.0), (s * RAIL_END[0], RAIL_END[1])])
+                ring = cyl_y(x, DZ, ring_r, yB, y_hi, 48) - cyl_y(x, DZ, ring_r - 2.3, yA - 0.1, y_hi + 0.1, 48)
+                duct = extrude_xz(path.buffer(CH_R + 2.0, cap_style=1), y_lo - 2.0, y_hi) \
+                    - extrude_xz(path.buffer(CH_R, cap_style=1), y_lo, y_hi + 0.1)
+                web = extrude_xz(LineString(list(path.coords)[:3]).buffer(4.0, cap_style=1), yB, y_lo - 1.5)
                 add = ring + duct + web
+                for bp in rail_boss(s):                          # เสา heat-set M3 รับฝา (ข้างราง · ไม่กินช่องสาย)
+                    add = add + (cyl_y(bp[0], bp[1], 4.0, y_lo - 2.0, y_hi, 32) - cyl_y(bp[0], bp[1], INS_R, y_hi - INS_L, y_hi + 0.1, 24))
+                # สาย ToF เข้าแหวนข้องอ: รู ⌀5 ที่ผนังแหวนหันไปทางที่ยึด ToF (มุม −12° · y 61.5–66.5)
+                q = math.radians(-12.0)
+                add = add - cyl((x + s * ring_r * math.cos(q), yB + 4.0, DZ + ring_r * math.sin(q)), "y", 2.5, 5.0, 24)
+                add = add - box((s * RAIL_END[0] - 7, y_lo - 2.1, RAIL_END[1] - 7), (s * RAIL_END[0] + 7, y_lo + 0.1, RAIL_END[1] + 7))   # ปลายราง: เปิดผนัง −y ให้สายเลี้ยวเข้ารางรอง
                 cov = add if cov is None else cov + add
-                cov = cov - cyl_y(x, DZ, ring_r - 2.3, yA - 0.1, yc + CABLE_D / 2 + 0.5, 48)
-                cov = cov - extrude_xz(Point(s * 44.0, 14.0).buffer(CABLE_D / 2 + 0.5), yc - CABLE_D / 2 - 0.5, yc + 40)  # ทางออกบน (เปิด)
-                cov = cov - box((s * 44.0 - 6, yc - CABLE_D / 2 - 0.5, 14.0), (s * 44.0 + 6, yc + CABLE_D / 2 + 0.5, 40))
+                cov = cov - cyl_y(x, DZ, ring_r - 2.3, yA - 0.1, y_hi + 0.1, 48)
+                lid_s = extrude_xz(unary_union([path.buffer(CH_R + 2.0, cap_style=1), Point(x, DZ).buffer(ring_r, 48)] + [Point(bp).buffer(4.0, 32) for bp in rail_boss(s)]), y_hi + 0.2, y_hi + 2.2)
+                for bp in rail_boss(s):
+                    lid_s = lid_s - cyl_y(bp[0], bp[1], 1.7, y_hi, y_hi + 3, 16)
+                lid = lid_s if lid is None else lid + lid_s
+        if side == "ใน":
+            # รางรองสาย (เปิดบน · ขยับตามคาน) จากปลายราง 2 ฝั่ง → ปลายที่ y RAIL_Y_END ใต้ช่องเปลือกหน้าแข้ง · สายวิ่งขึ้นช่องเปลือกเอง
+            trough = box((-TR_HX - 2, RAIL_Y_END, TR_Z0 - 2), (TR_HX + 2, y_lo, TR_Z1)) - box((-TR_HX, RAIL_Y_END - 0.1, TR_Z0), (TR_HX, y_lo + 0.1, TR_Z1 + 0.1))
+            for ty in (RAIL_Y_END + 8.0, y_lo - 10.0):           # ช่องเคเบิลไทร์ 2 จุด (ใต้พื้นราง)
+                trough = trough - box((-TR_HX - 2.1, ty - 2.0, TR_Z0 - 2.1), (TR_HX + 2.1, ty + 2.0, TR_Z0 - 0.6))
+                trough = trough - box((-TR_HX + 3, ty - 2.0, TR_Z0 - 2.1), (TR_HX - 3, ty + 2.0, TR_Z0 + 0.1))
+            cov = cov + trough
+            parts["ฝารางสายใน"] = from_man(lid); cols["ฝารางสายใน"] = GREY
         nm = (("ฝาปลายเพลานอก" if side == "นอก" else "รางสายใน") if PETG else f"ฝาครอบคาน{side}")
         parts[nm] = from_man(cov); cols[nm] = GREY
     # ---- ที่ยึด ToF หน้า/หลัง (27 พ.ย. #robot-spec-อัปเดต · 00:30 "เอากันล้อออก" → ไม่มีกันชน/ไมโครสวิตช์ เหลือ ToF) ----
@@ -342,7 +375,7 @@ def build():
     TOF = (13.5, 18.5, 4.5)                                      # VL53L1X Pololu #3415: 13×18×2 มม. (ผู้ผลิต · รู M2 ห่าง 12.7) → ช่อง 13.5×18.5 เผื่อ · ยึดกาวร้อน/M2
     for s_, nm in ((1, "หน้า"), (-1, "หลัง")):
         x0 = s_ * HALF_WB
-        sy = -1                                                  # ฝั่งนอก
+        sy = 1                                                   # 29 พ.ย.: ย้ายเข้าฝั่งใน (สายเข้าแหวนข้องอรางสายได้ตรงๆ · เดิมฝั่งนอกไม่มีทางสาย)
         ya, yb = sorted((sy * (PLATE_IN + 0.5), sy * (PLATE_OUT + 4.0)))
         A0, A1, R1 = -32.0, 8.0, WD / 2 + 6.0
         tab = Polygon([(x0 + s_ * 24.5 * math.cos(math.radians(q)), DZ + 24.5 * math.sin(math.radians(q))) for q in np.linspace(A0, A1, 20)] +
@@ -352,6 +385,10 @@ def build():
         ct = np.array([x0 + s_ * (R1 - 5.0) * math.cos(q), (ya + yb) / 2, DZ + (R1 - 5.0) * math.sin(q)])
         hold = hold - box((ct[0] - 3.0, ct[1] - TOF[1] / 2 + 3, ct[2] - TOF[0] / 2), (ct[0] + 3.0, ct[1] + TOF[1] / 2 + 3, ct[2] + TOF[0] / 2))
         hold = hold - cyl((ct[0] + s_ * 6, ct[1], ct[2]), "x", 4.5, 14)                    # หน้าต่างเลนส์
+        # ร่องสาย ToF (เปิดด้าน +y · วางสายลง) จากช่องเซนเซอร์ → ขอบในที่ยึด (มุม −12°) → รู ⌀5 ในแหวนข้องอราง
+        for rr in np.arange(24.0, R1 - 7.0, 3.0):
+            pc = (x0 + s_ * rr * math.cos(q), DZ + rr * math.sin(q))
+            hold = hold - cyl((pc[0], yb - 2.6, pc[1]), "y", 2.4, 5.4, 16)
         for aa in (-25.0, 25.0):
             ar = math.radians(aa)
             p = (x0 + s_ * 30 * math.cos(ar), DZ + 30 * math.sin(ar))
@@ -457,7 +494,7 @@ def place(m, rock=0.0, heave=0.0):
     return m
 
 
-ROCKING = ("คานนอก", "คานใน", "ล้อหลัง", "ล้อหน้า", "ฝาครอบคานนอก", "ฝาครอบคานใน", "ฝาปลายเพลานอก", "รางสายใน", "แผ่นรองเพลา_เหล็กแบน",
+ROCKING = ("คานนอก", "คานใน", "ล้อหลัง", "ล้อหน้า", "ฝาครอบคานนอก", "ฝาครอบคานใน", "ฝาปลายเพลานอก", "รางสายใน", "ฝารางสายใน", "แผ่นรองเพลา_เหล็กแบน",
            "ที่ยึด_ToF_หน้า", "ที่ยึด_ToF_หลัง")
 HEAVING = ROCKING + ("ปลอกกันฝุ่นล่าง_TPU", "บล็อกข้อเท้า", "หมุดหยุด_M5_ปลอกTPU", "ดรัมข้อเท้า_หน้า", "ดรัมข้อเท้า_หลัง", "ฝาปุ่มข้อเท้า", "เพลาข้อเท้า_⌀12")
 SKIP_CHECK = ("สปริง_ตัวแทน",)                       # ยืด/ยุบได้ · ไม่เช็กชน
@@ -487,7 +524,7 @@ def main():
                                        ("หมุดหยุด_M5_ปลอกTPU", "ดรัมข้อเท้า_หลัง"), ("เพลาข้อเท้า_⌀12", "ดรัมข้อเท้า_หน้า"), ("เพลาข้อเท้า_⌀12", "ดรัมข้อเท้า_หลัง"),
                                        ("แผ่นรองเพลา_เหล็กแบน", "ล้อหน้า"), ("แผ่นรองเพลา_เหล็กแบน", "ล้อหลัง"),
                                        ("แผ่นรองเพลา_เหล็กแบน", "คานนอก"), ("แผ่นรองเพลา_เหล็กแบน", "คานใน"), ("ฝาปลายเพลานอก", "คานนอก"), ("รางสายใน", "คานใน"),
-                                       ("ที่ยึด_ToF_หน้า", "คานนอก"), ("ที่ยึด_ToF_หลัง", "คานนอก"),
+                                       ("ที่ยึด_ToF_หน้า", "คานใน"), ("ที่ยึด_ToF_หลัง", "คานใน"),
                                        ("หมุดหยุด_M5_ปลอกTPU", "คานนอก"), ("หมุดหยุด_M5_ปลอกTPU", "คานใน")]}   # ปลอก TPU อัดแน่นในรูคาน (ตั้งใจ)
     worst, cases = [], 0
     for rk in (-ROCK + 0.5, 0, ROCK - 0.5):
@@ -523,10 +560,11 @@ def main():
             continue
         g += abs(v.volume) * rho[kind.get(k, "pr")]
     rep.append(f"น้ำหนักต่อเท้า ~{6.0 + g/1000 + 0.12:.1f} กก. (มอเตอร์ 6.0 + โครง/พิมพ์/เหล็ก {g/1000:.2f} + แบริ่ง/LM/สปริง ~0.12) · 2 เท้า ~{2*(6.0+g/1000+0.12):.1f} กก.")
+    rep.append(f"ทางสายเท้า → ขา (29 พ.ย. คำขอ #1 เพิ่มเติม robot-drive): ร่องสาย ToF ในที่ยึด → รู ⌀5 แหวนข้องอ → รางสายใน (ช่อง {2*CH_R:.0f}×{CH_W:.0f} เปิด +y · ฝา M3 ×2/ราง เข้า heat-set) ต่อข้ามดุมถึง (±{RAIL_END[0]:.0f}, z {RAIL_END[1]:.0f}) → รางรองเปิดบน (ใน ±{TR_HX:.0f} · ช่องเคเบิลไทร์ ×2) ปลาย y {RAIL_Y_END:.0f} → สายขึ้นช่องเปลือกหน้าแข้งด้านใน r 40–48 (ยุบ 18 + กระดก ±2° = สายหย่อนช่วงรางรอง ↔ ช่อง) → บากขอบแผ่นซ็อกเก็ต → **จุดต่อสายยาว = ช่องรอบปลอกท่อเหนือแผ่นซ็อกเก็ต r 25–45 · z หุ่น 258–308 (ถอดเปลือกหน้าแข้ง M3 ×2/ซีก)** → ช่องปลอกท่อ 16×22 + หน้าต่างท่อขา 14×22 (z หุ่น {PIVOT_Z+SB+SOCK_T+TUBE_COL_H-TUBE_DEPTH+WIN_SH[0]:.0f}–{PIVOT_Z+SB+SOCK_T+TUBE_COL_H-TUBE_DEPTH+WIN_SH[1]:.0f} · เจาะรูต่อกัน+ตะไบ) → ในท่อขาผ่านแบต → หน้าต่างสะโพก z 656–682")
     rep.append("ตัวขับ ZLAC8015D ×2 → อกล่าง (v1_build.py · z 875) · สายมอเตอร์ 600 ต้องต่อยาว ~35–45 ซม. ×4")
-    rep.append("ToF (27 พ.ย.): ที่ยึด PETG-CF ปลายคานนอก หน้า/หลัง (M3 ×2 เข้า heat-set ปลายคาน) · VL53L1X ×1/ปลาย (4 ตัวทั้งหุ่น) มองหน้า-ลง 12° · กันชน/ไมโครสวิตช์ล้อ = ตัดออก (00:30) → ชนแล้วหยุดด้วยซอฟต์แวร์ (ToF + LiDAR + กระแสมอเตอร์ ZLAC พุ่ง)")
+    rep.append("ToF (27 พ.ย. · 29 พ.ย. ย้ายเข้าฝั่งใน ให้สายเข้ารางได้): ที่ยึด PETG-CF ปลายคานใน หน้า/หลัง (M3 ×2 เข้า heat-set ปลายคาน) · VL53L1X ×1/ปลาย (4 ตัวทั้งหุ่น) มองหน้า-ลง 12° · กันชน/ไมโครสวิตช์ล้อ = ตัดออก (00:30) → ชนแล้วหยุดด้วยซอฟต์แวร์ (ToF + LiDAR + กระแสมอเตอร์ ZLAC พุ่ง)")
     rep.append("ของ: สปริงแม่พิมพ์ ISO 10243 เขียว ⌀20×64 ×4 (+2 สำรอง) · LM10LUU ×4 · น็อต M6×100 ×2 · หมุด M5 ×4 + ปลอก TPU ⌀9 อัดแน่น · M3 ×32 + heat-set M3 ×16 · M14 บาง ×8 · แบริ่ง 6901 ×4 · แกน ⌀10×125 ×4 · เพลา ⌀12×107 (ต๊าป M6 2 ปลาย) ×2 · VL53L1X ×4 · " + (f"แผ่นรองเพลา = เหล็กแบน 1\"×1/8\" ตัดยาว 30 ×8 + เจาะ ⌀12.2 แล้วเลื่อยเปิดร่องลง (คานพิมพ์ {MAT_NM} เอง · แบริ่งอัดตรงในคาน ไม่มีปลอก Al · 27 พ.ย. v12 ทำเองได้ ไม่ต้องตัดเลเซอร์/กลึง)" if PETG else "แผ่น Al 6 ×4"))
-    rep.append((f"พิมพ์: คานนอก/ใน {MAT_NM} (นอนราบ · ผนัง 6 · infill 60%) · ฝาปลายเพลานอก · รางสายใน" if PETG else "พิมพ์: ฝาครอบคาน นอก/ใน (PETG เทา)") + " · บล็อก + ซ็อกเก็ต (PAHT-CF) · ดรัม หน้า/หลัง (PLA ดำ · สีตามคลัง 27 พ.ย.) · ฝาปุ่ม ×2 + ที่ยึด ToF ×2 + ฝาปลายเพลา (PETG-CF · ทางผสม 27 พ.ย. 06:46) · ปลอกกันฝุ่น 2 ชั้น · หัวกันยุบ · ปลอกหมุด (TPU) — ×2 เท้า (ซ้าย = กลับ y)")
+    rep.append((f"พิมพ์: คานนอก/ใน {MAT_NM} (นอนราบ · ผนัง 6 · infill 60%) · ฝาปลายเพลานอก · รางสายใน + ฝาราง (PETG-CF)" if PETG else "พิมพ์: ฝาครอบคาน นอก/ใน (PETG เทา)") + " · บล็อก + ซ็อกเก็ต (PAHT-CF) · ดรัม หน้า/หลัง (PLA ดำ · สีตามคลัง 27 พ.ย.) · ฝาปุ่ม ×2 + ที่ยึด ToF ×2 + ฝาปลายเพลา (PETG-CF · ทางผสม 27 พ.ย. 06:46) · ปลอกกันฝุ่น 2 ชั้น · หัวกันยุบ · ปลอกหมุด (TPU) — ×2 เท้า (ซ้าย = กลับ y)")
     os.makedirs(OUT, exist_ok=True)
     P = plate_outline()
     path = trimesh.load_path(np.array(P.exterior.coords)[:, :2])
