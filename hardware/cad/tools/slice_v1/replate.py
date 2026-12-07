@@ -3,9 +3,10 @@
 ทิศวางของแต่ละชิ้น = ทิศเดิมที่ตรวจแล้ว (จาน 2baf1b6: วางแบน/ตั้งบนฐาน หน้าสัมผัสเตียง ≥300 มม.²)
  → หาการหมุนจากชิ้นประกอบเดิม (2baf1b6) ไปจานเดิมด้วย procrustes แล้วใช้การหมุนเดียวกันกับชิ้นประกอบใหม่
  → วางลงเตียง (z ต่ำสุด = 0) · จัดเรียงแบบชั้น (ช่องห่าง ≥10 มม. · เตียง 256×256 ขอบ 5) · ตรวจหน้าสัมผัสเตียง
-ไม่ทำ: จาน 1 (ปลอก z982 พิมพ์แล้ว) · ชิ้นคอ (ฐานคอ · คอบน/โครงหัว) = รอ ตัดสินแบบคอ
+ไม่ทำ: จาน 1 (ปลอก z982 พิมพ์แล้ว) · ชิ้นคอ: ทิศวางเลือกใหม่ (NECK)
 ใช้: python3 cad/tools/slice_v1/replate.py <โฟลเดอร์ไฟล์เดิมจาก 2baf1b6>  แล้ว  python3 cad/tools/slice_v1/pad_steps.py 2 3 4
 """
+import math
 import os
 import sys
 
@@ -27,6 +28,8 @@ PLATES = {
         ("shoulder_beam_L", "คานไหล่ขวา", "beam", True)],
 }
 FLIP = np.diag([1.0, -1.0, 1.0, 1.0])
+# ชิ้นคอ (คอเทา ก. 7 ธ.ค. 20:26): ทิศวางเลือกใหม่ (หน้าฝืดคอต้องเป็นผิวบน → ฐานคอตั้ง · คอบนกลับหัว)
+NECK = {5: [("neck_upper_head_frame", "show_v1_frame_upper_คอบน_โครงหัว", "flip"), ("neck_base", "show_v1_frame_upper_ฐานคอ", "up")]}   # จาน 5 = ชิ้นคอทั้ง 2 · จาน 3 = z1000 อย่างเดียว
 
 
 def bed_contact(m):
@@ -79,10 +82,17 @@ def pack(items):
 
 
 def main():
-    rep = ["จาน PETG-CF ส่วน 2–3 ใหม่ (เปลือก Meshy · v18 7 ธ.ค.) · ทิศวางเดิม · ไม่รวม z982 (พิมพ์แล้ว) และชิ้นคอ (รอตัดสินแบบคอ)", ""]
-    for pl, spec in PLATES.items():
-        old = {g.metadata.get("name"): g for g in trimesh.load(os.path.join(OLD, f"p{pl}.3mf")).dump()}
-        parts = []
+    rep = ["จาน PETG-CF ส่วน 2–3 ใหม่ (เปลือก Meshy · v18 7 ธ.ค.) · ปลอกแกน/คานไหล่ทิศวางเดิม · ชิ้นคอทิศใหม่ · ไม่รวม z982 (พิมพ์แล้ว)", ""]
+    for pl in sorted(set(PLATES) | set(NECK)):
+        spec = PLATES.get(pl, [])
+        old = {g.metadata.get("name"): g for g in trimesh.load(os.path.join(OLD, f"p{pl}.3mf")).dump()} if spec else {}
+        parts, extra = [], []
+        for name, fn, how in NECK.get(pl, []):
+            m = trimesh.load(os.path.join(OUT, fn + ".stl"))
+            if how == "flip":
+                m.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
+            m.apply_translation(-m.bounds[0]); m.metadata["name"] = name
+            extra.append(m)
         for name, new_fn, old_fn, mir in spec:
             A0 = trimesh.load(os.path.join(OLD, f"{old_fn}.stl"))
             A1 = trimesh.load(os.path.join(OUT, f"show_v1_shell6_{new_fn}.stl"))
@@ -91,17 +101,29 @@ def main():
             T, _, cost = trimesh.registration.procrustes(A0.vertices, old[name].vertices, reflection=False, scale=False, return_cost=True)
             assert cost < 1e-4, (pl, name, cost)
             m = A1.copy(); m.apply_transform(T)
-            m.apply_translation([0.0, 0.0, -m.bounds[0][2]])          # ตำแหน่ง xy เดิมบนจาน · วางลงเตียง
+            m.apply_translation([0.0, 0.0, -m.bounds[0][2]])
             m.metadata["name"] = name
             parts.append(m)
-        fixed = fit_layout(parts)
-        if not fixed:                                            # วางตามที่เดิมไม่ได้ → จัดเรียงใหม่แบบชั้น
+        if parts and not fit_layout(parts):
             for m in parts:
                 m.apply_translation([-m.bounds[0][0], -m.bounds[0][1], 0.0])
             pos = pack(parts)
             assert pos is not None, f"จาน {pl}: ไม่พอที่"
             for m, (x, y) in zip(parts, pos):
                 m.apply_translation([x, y, 0.0])
+        for m in extra:                                         # ชิ้นคอ: หาที่ว่างบนจาน (ห่างชิ้นอื่น ≥ GAP)
+            ok = False
+            for yy in np.arange(EDGE, BED - EDGE - m.extents[1] + 0.1, 4.0):
+                for xx in np.arange(EDGE, BED - EDGE - m.extents[0] + 0.1, 4.0):
+                    q = m.copy(); q.apply_translation([xx - q.bounds[0][0], yy - q.bounds[0][1], 0.0])
+                    if all(footprint(q).distance(footprint(o)) >= GAP for o in parts):
+                        m.apply_translation([xx - m.bounds[0][0], yy - m.bounds[0][1], 0.0]); ok = True
+                        break
+                if ok:
+                    break
+            assert ok, f"จาน {pl}: วางชิ้นคอไม่ได้"
+            m.metadata["name"] = m.metadata.get("name")
+            parts.append(m)
         sc = trimesh.Scene()
         for m in parts:
             assert m.is_watertight, m.metadata["name"]
@@ -110,8 +132,7 @@ def main():
             rep.append(f"จาน {pl} · {m.metadata['name']}: {e[0]:.0f}×{e[1]:.0f}×{e[2]:.1f} มม. · หน้าสัมผัสเตียง {bed_contact(m):.0f} มม.² · {m.volume / 1000:.1f} ซม.³ (~{m.volume * 1.25e-3 * 0.6:.0f} ก. ที่ ~60%)")
         fn = os.path.join(PV, f"KOOL_V1_s02-03_plate{pl}_PETG-CF.3mf")
         sc.export(fn)
-    for pl in (5,):
-        rep.append(f"จาน {pl} (คอบน + โครงหัว) · จาน 3 ฐานคอ: ⏸️ รอ ตัดสินแบบคอ (ลดขอบอก+ปลอกคอ / ยกหัว 2 ซม.) → ไฟล์เดิมห้ามพิมพ์")
+    rep.append("ชิ้นคอ (แบบ ก. 7 ธ.ค. 20:26 · ปลอกคอ ⌀86): ฐานคอตั้ง (หน้าฝืดอยู่บน) · คอบน+โครงหัวกลับหัว (หน้าฝืดอยู่บน) · ใช้ tree support")
     open(os.path.join(PV, "replate_report.txt"), "w").write("\n".join(rep) + "\n")
     print("\n".join(rep))
 
