@@ -4,7 +4,8 @@
  = เริ่มพิมพ์กลางอากาศ (Studio เตือน "overhang regions could not get support") · ซีกปลอกบางซีกลอยทั้งซีก 0.24
 แก้: ต่อผิวคว่ำที่ลอย ≤ 2 มม. ลงถึงเตียง (หนาเพิ่ม ≤ 2 มม. ใต้แขน = แขนแข็งขึ้น) · ไม่แตะชิ้นคอ (ขอบ ⌀41 เป็นบ่าบังคับศูนย์)
 เช็กชนในตำแหน่งประกอบ (shell6 ทุกชิ้น) ก่อน/หลังเติม
-ใช้: python3 cad/tools/slice_v1/pad_steps.py  → เขียนทับ cad/out/print_v1/KOOL_V1_s02-03_plate{1..4}_PETG-CF.3mf (+ _padded_report.txt)
+ใช้: python3 cad/tools/slice_v1/pad_steps.py [จาน ...] (ค่าเริ่มต้น 2 3 4) → เขียนทับ cad/out/print_v1/KOOL_V1_s02-03_plate<n>_PETG-CF.3mf (+ padded_report.txt)
+   รันหลัง replate.py ครั้งเดียว (รันซ้ำบนไฟล์ที่เติมแล้ว = procrustes ไม่ตรง → assert หยุด)
 """
 import glob, json, os, sys
 import numpy as np, trimesh
@@ -13,7 +14,7 @@ from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..", "..", "out")
 PV = os.path.join(OUT, "print_v1")
-MAXSTEP = 2.0
+MAXSTEP = float(os.environ.get("MAXSTEP", "2.0"))   # v18 ลอง 3.2 แล้ว: แผ่นรอง z786 ชนช่อง LiDAR (ช่องเว้นตั้งใจ) → คง 2.0 + tree support
 
 def pads_for(body, zmin=0.0):
     """แผ่นรองใต้ผิวคว่ำแบน (nz<-0.95) ที่อยู่สูง 0.05–MAXSTEP เหนือ zmin"""
@@ -35,7 +36,8 @@ def main():
     man = json.load(open(f"{OUT}/show_v1_shell6_manifest.json"))
     ctx = {f: trimesh.load(f"{OUT}/{f}") for f in man if os.path.exists(f"{OUT}/{f}")}
     rep = ["เติมแผ่นรองใต้ส่วนที่ลอย (≤2 มม.) · ไฟล์พิมพ์ PETG-CF ส่วน 2–3", ""]
-    for f in sorted(glob.glob(f"{PV}/KOOL_V1_s02-03_plate[1-4]_PETG-CF.3mf")):
+    plates = [int(a) for a in sys.argv[1:]] or [2, 3, 4]    # 7 ธ.ค. v18: จาน 1 (z982) พิมพ์แล้ว ห้ามเติมซ้ำ
+    for f in [f"{PV}/KOOL_V1_s02-03_plate{i}_PETG-CF.3mf" for i in plates]:
         sc = trimesh.load(f); geoms = []
         for g in sc.dump():
             name = g.metadata.get("name")

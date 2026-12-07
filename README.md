@@ -43,6 +43,8 @@ A **1.40 m humanoid show robot** for events, booths and showrooms, designed to b
 | Full-body blueprint with illustrations | ✅ [docs/blueprint/show-v1.md](docs/blueprint/show-v1.md) |
 | Print order (low → high risk) and X2D settings | ✅ [hardware/print-settings.md](hardware/print-settings.md) |
 | Clearance test | ✅ printed · nut-pocket fits tuned |
+| Outer shell (PLA) + head shell — new shape matched to the concept render · 370 part pairs clash-free in CAD | ✅ draft STL (`hardware/cad/out/show_v1_shell6_*.stl`, `show_v1_head4_*.stl`) · not printed yet — see [devlog](devlog/2026-W50.md) |
+| Frame collars PETG-CF (plates 2–4 rebuilt for the new shell) | ✅ print-ready 3MF · plate 1 printed |
 | Hip-plate drill jig | ✅ printed (2nd try · 1st failed: jig was upside-down in the slicer — see [devlog](devlog/2026-W48.md)) · not used on metal yet |
 | Voice software on Raspberry Pi 5 · wheel firmware · auto-docking | 🔜 |
 | Assembled robot | 🔜 not yet |

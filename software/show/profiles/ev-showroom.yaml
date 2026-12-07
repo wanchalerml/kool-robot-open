@@ -4,7 +4,8 @@
 
 profile: ev-showroom-demo
 version: 1
-language: th            # th · en (ปุ่ม TH-EN บนจอสลับได้)
+language: th            # ภาษาหลัก
+languages: [th, en, zh, ja]   # รู้ภาษาเองจากเสียง (Soniox language identification) + ปุ่มภาษาบนจอ · คำแปลอยู่ใน i18n ท้ายไฟล์ (30 พ.ย. 2569)
 
 brand:
   name: "{{ชื่อโชว์รูม}}"          # ใส่ตอนรับงาน เช่น ชื่อดีลเลอร์
@@ -43,6 +44,8 @@ offline:                         # ใช้เมื่อเน็ตหลุ
   kids_banner: "แตะคำถามบนจอได้เลยนะครับ"
   sorry: "ขอโทษครับ ตอนนี้ผมตอบเรื่องนี้ไม่ได้ เชิญสอบถามพนักงานได้เลยครับ"
   mic_off: "ตอนนี้ปิดไมค์อยู่ครับ แตะคำถามบนจอได้เลยครับ"
+  didnt_hear: "ขอโทษครับ ผมฟังไม่ชัด รบกวนพูดอีกครั้งได้ไหมครับ"    # มีคนพูดแต่ฟังไม่ออก (ไม่เงียบหายเฉย ๆ)
+  thinking: "ขอคิดแป๊บนึงนะครับ"                                   # สมองตอบช้าเกิน 2.5 วิ
   faq:                           # แสดงเป็นปุ่มบนจออก + ทีมงานกดสั่งพูดจากมือถือได้
     - q: "หุ่นยนต์ชื่ออะไร"
       a: "ผมชื่อคูลครับ เป็นหุ่นยนต์ผู้ช่วยต้อนรับ"
@@ -59,7 +62,29 @@ offline:                         # ใช้เมื่อเน็ตหลุ
     - q: "ราคาเท่าไร"
       a: "ราคาและโปรโมชันล่าสุด ขอเชิญสอบถามพนักงานขายเพื่อความถูกต้องนะครับ"
 
-cached_answers: []               # คำตอบมาตรฐานที่เพิ่มเรื่อย ๆ (จาก `python -m voice suggest` → ทีมงานตรวจแล้วใส่)
+drive:                           # หุ่นพูดตามเหตุการณ์ระบบขับ (GET /events ของ drive · รายการเต็ม software/show/drive/events.py)
+  # อัดล่วงหน้าทุกประโยค (ออฟไลน์/โหมดเด็กพูดได้) · ระบบขับไม่กำหนดคำพูด — talk/drive_link.py เลือกประโยคเอง
+  ask_way:                       # ทางตันระหว่างเดินวน · ข้อ 1/2/3 = ขอครั้งที่ n (คำไม่ซ้ำกัน)
+    - "ขอทางหน่อยนะครับ"
+    - "ขอโทษครับ ขอผ่านทางหน่อยได้ไหมครับ"
+    - "รบกวนหลบให้ผมนิดนึงนะครับ ผมจะเดินผ่านครับ"
+  path_clear: "ขอบคุณครับ"          # ทางโล่งหลังขอทาง (กำลังคุยกับคนอยู่ = ไม่พูด)
+  resume_soon: "ขอบคุณครับ เดี๋ยวผมไปทำงานต่อนะครับ"
+  need_charge: "แบตผมใกล้หมดแล้ว ขอตัวไปชาร์จแป๊บนึงนะครับ"
+  still_low: "แบตยังไม่ค่อยพอครับ ขอชาร์จต่ออีกหน่อยนะครับ"
+  call_staff: "รบกวนเรียกทีมงานให้ผมหน่อยนะครับ"     # dock_failed / blocked_long
+  kids:                          # โหมดเด็ก (ไม่มีข้อไหน = ใช้ประโยคปกติ)
+    ask_way:
+      - "ขอทางหน่อยน้า"
+      - "ขอผ่านนิดนึงนะครับ ขอบคุณน้า"
+      - "หลบให้คูลหน่อยได้ไหมครับ คูลจะเดินผ่านแล้วน้า"
+    path_clear: "ขอบคุณมากน้า"
+  screen:                        # ข้อความบนจอออก/แผงทีมงาน (ไม่พูด)
+    need_charge: "กำลังไปชาร์จแบต"
+    charging: "กำลังชาร์จแบต"
+    call_staff: "รอทีมงานช่วยครับ"
+
+cached_answers: []             # คำตอบมาตรฐานที่เพิ่มเรื่อย ๆ (จาก `python -m voice suggest` → ทีมงานตรวจแล้วใส่)
                                  # สมองถูกสั่งให้ตอบด้วยข้อความนี้ตรงตัว → เล่นเสียงจากแคช ไม่เสียค่าเสียงสด
                                  # ข้อมูลที่เปลี่ยนได้ใส่ ttl_days: - { a: "โปรเดือนนี้ ...", ttl_days: 7 }
 
@@ -98,3 +123,142 @@ privacy:                         # PDPA (รายงานหัวข้อ 4)
   voice_id: false
   kids_mode: auto                # ปุ่ม "โหมดเด็ก" บนจอ/แอปทีมงาน → ไม่ส่งออกคลาวด์ ใช้ offline.faq + บทสั้น
   policy_qr: "{{ลิงก์หน้านโยบาย}}"
+
+# ---------------------------------------------------------------- คำแปล (ร่างโดย KOOL 30 พ.ย. 2569 — ควรให้คนที่ใช้ภาษานั้นตรวจก่อนออกงานจริง)
+# โครงเดียวกับภาษาไทย · FAQ เรียงลำดับเดียวกับ offline.faq · ช่อง {{...}} ใส่ตอนรับงาน (ยังว่าง = ข้อนั้นไม่แสดง/ไม่อัด)
+i18n:
+  en:
+    script:
+      greet:
+        - "Hello and welcome to {{brand.name}}! I'm KOOL, your robot host."
+        - "Hello! Please take a look at our new electric cars. Feel free to ask me anything."
+      intro_self: "I was designed by a Thai team, and my parts were 3D printed in-house. I have legs like a person with wheels hidden in my feet, so I can come and greet everyone."
+      ev_pitch:
+        - "Electric cars use a motor instead of an engine, so they start smoothly and quietly, with no exhaust."
+        - "You can charge at home or at public charging stations. Range depends on the model, so please ask our staff which one suits you."
+        - "If you'd like a test drive, just scan the QR code on my chest."
+      handoff: "Let me call a sales consultant to help you further."
+      goodbye: "Thank you for visiting. Drive safely!"
+    offline:
+      banner: "Our online service is down right now. Please tap a question on the screen."
+      back_online: "I can talk again! Press the talk button and ask me anything."
+      kids_banner: "Tap a question on the screen!"
+      sorry: "Sorry, I can't answer that right now. Please ask one of our staff."
+      mic_off: "My microphone is off right now. Please tap a question on the screen."
+      didnt_hear: "Sorry, I didn't catch that. Could you say it again?"
+      thinking: "Let me think for a moment."
+      faq:
+        - { q: "What's your name?", a: "My name is KOOL. I'm a robot host." }
+        - { q: "What can you do?", a: "I can greet you, introduce the showroom, answer basic questions, and take you to a sales consultant." }
+        - { q: "How are EVs different from petrol cars?", a: "Electric cars use a motor and battery instead of an engine. They're quiet, have no exhaust, and never need fuel." }
+        - { q: "Where can I charge?", a: "You can charge at home or at public charging stations. Our staff can advise you on home installation." }
+        - { q: "I'd like a test drive", a: "Scan the QR code on my chest, or let our sales team know." }
+        - { q: "Where is the restroom?", a: "{{ทางไปห้องน้ำ_en}}" }
+        - { q: "How much is it?", a: "For the latest prices and promotions, please ask our sales team so the information is accurate." }
+    drive:
+      ask_way:
+        - "Excuse me, may I pass?"
+        - "Sorry, could you make a little room for me, please?"
+        - "Pardon me, I need to get through. Thank you!"
+      path_clear: "Thank you!"
+      resume_soon: "Thank you! I'll get back to work in a moment."
+      need_charge: "My battery is running low. I'm going to recharge for a bit."
+      still_low: "My battery still needs a little more charging."
+      call_staff: "Could someone please call a staff member for me?"
+      kids:
+        ask_way:
+          - "Excuse me, little friend!"
+          - "Can I squeeze past, please? Thank you!"
+          - "Coming through! Could you step aside a tiny bit?"
+        path_clear: "Thank you so much!"
+      screen: { need_charge: "Going to charge", charging: "Charging", call_staff: "Waiting for staff" }
+  zh:
+    script:
+      greet:
+        - "您好，欢迎光临{{brand.name}}！我是接待机器人酷尔。"
+        - "您好！欢迎参观我们的新款电动车，有什么问题都可以问我。"
+      intro_self: "我是由泰国团队设计的机器人，零件都是我们自己3D打印的。我有像人一样的腿，脚里还藏着轮子，所以可以走过来迎接每一位客人。"
+      ev_pitch:
+        - "电动车用电动机代替发动机，起步平顺安静，而且没有尾气。"
+        - "可以在家里充电，也可以在外面的充电站充电。续航里程因车型而异，欢迎咨询我们的工作人员。"
+        - "如果想试驾，请扫描我胸前的二维码。"
+      handoff: "我请销售顾问来为您详细介绍。"
+      goodbye: "感谢您的光临，祝您行车平安！"
+    offline:
+      banner: "现在网络服务出现问题，请点击屏幕上的问题。"
+      back_online: "我又可以说话了！请按说话按钮提问。"
+      kids_banner: "请点击屏幕上的问题哦！"
+      sorry: "抱歉，这个问题我现在回答不了，请咨询我们的工作人员。"
+      mic_off: "我的麦克风现在关着，请点击屏幕上的问题。"
+      didnt_hear: "抱歉，我没听清楚，可以再说一遍吗？"
+      thinking: "请稍等，让我想一想。"
+      faq:
+        - { q: "你叫什么名字？", a: "我叫酷尔，是接待机器人。" }
+        - { q: "你会做什么？", a: "我可以迎接客人、介绍展厅、回答基本问题，还可以带您去找销售顾问。" }
+        - { q: "电动车和燃油车有什么不同？", a: "电动车用电动机和电池代替发动机，安静、没有尾气，也不用加油。" }
+        - { q: "在哪里可以充电？", a: "可以在家里或外面的充电站充电。工作人员可以为您介绍家用充电桩的安装。" }
+        - { q: "我想试驾", a: "请扫描我胸前的二维码，或者告诉我们的销售顾问。" }
+        - { q: "洗手间在哪里？", a: "{{ทางไปห้องน้ำ_zh}}" }
+        - { q: "多少钱？", a: "最新价格和优惠，请咨询我们的销售顾问，以确保信息准确。" }
+    drive:
+      ask_way:
+        - "不好意思，请让一下。"
+        - "抱歉，可以借过一下吗？"
+        - "麻烦让我过一下，谢谢您。"
+      path_clear: "谢谢！"
+      resume_soon: "谢谢！我马上回去继续工作。"
+      need_charge: "我的电量快用完了，先去充一下电。"
+      still_low: "电量还不太够，我再充一会儿。"
+      call_staff: "麻烦帮我叫一下工作人员。"
+      kids:
+        ask_way:
+          - "小朋友，请让一让哦。"
+          - "可以借过一下吗？谢谢你！"
+          - "我要过去啦，请让一下好吗？"
+        path_clear: "谢谢你！"
+      screen: { need_charge: "正在去充电", charging: "正在充电", call_staff: "等待工作人员" }
+  ja:
+    script:
+      greet:
+        - "こんにちは、{{brand.name}}へようこそ！案内ロボットのクールです。"
+        - "こんにちは！新しい電気自動車をぜひご覧ください。何でも聞いてくださいね。"
+      intro_self: "私はタイのチームが設計したロボットで、部品は自分たちで3Dプリントしました。人のような脚があり、足に車輪が隠れているので、皆さんをお迎えに行けます。"
+      ev_pitch:
+        - "電気自動車はエンジンの代わりにモーターで走るので、発進がなめらかで静かです。排気ガスも出ません。"
+        - "充電はご自宅でも、外の充電スタンドでもできます。航続距離は車種によって違いますので、スタッフにご相談ください。"
+        - "試乗をご希望でしたら、私の胸のQRコードを読み取ってください。"
+      handoff: "販売スタッフを呼んで、詳しくご説明しますね。"
+      goodbye: "ご来場ありがとうございました。安全運転でお帰りください。"
+    offline:
+      banner: "現在オンラインサービスに問題があります。画面の質問をタップしてください。"
+      back_online: "またお話しできるようになりました！話すボタンを押して質問してください。"
+      kids_banner: "画面の質問をタップしてね！"
+      sorry: "申し訳ありません、今はその質問にお答えできません。スタッフにお尋ねください。"
+      mic_off: "今マイクがオフになっています。画面の質問をタップしてください。"
+      didnt_hear: "すみません、よく聞き取れませんでした。もう一度言っていただけますか？"
+      thinking: "少々お待ちください、考えています。"
+      faq:
+        - { q: "お名前は？", a: "クールです。案内ロボットです。" }
+        - { q: "何ができますか？", a: "ご挨拶、ショールームのご案内、簡単なご質問へのお答え、販売スタッフへのご案内ができます。" }
+        - { q: "電気自動車とガソリン車の違いは？", a: "電気自動車はエンジンの代わりにモーターとバッテリーで走ります。静かで排気ガスが出ず、給油も不要です。" }
+        - { q: "どこで充電できますか？", a: "ご自宅や外の充電スタンドで充電できます。ご自宅への設置はスタッフがご案内します。" }
+        - { q: "試乗したい", a: "私の胸のQRコードを読み取るか、販売スタッフにお声がけください。" }
+        - { q: "トイレはどこですか？", a: "{{ทางไปห้องน้ำ_ja}}" }
+        - { q: "値段はいくらですか？", a: "最新の価格とキャンペーンは、正確な情報のため販売スタッフにお尋ねください。" }
+    drive:
+      ask_way:
+        - "すみません、少し通してください。"
+        - "失礼します、道を空けていただけますか？"
+        - "恐れ入ります、少しだけよけていただけますか？"
+      path_clear: "ありがとうございます！"
+      resume_soon: "ありがとうございます。すぐにお仕事に戻りますね。"
+      need_charge: "バッテリーが少なくなったので、充電してきます。"
+      still_low: "バッテリーがまだ足りないので、もう少し充電しますね。"
+      call_staff: "スタッフを呼んでいただけますか？"
+      kids:
+        ask_way:
+          - "ちょっと通してね。"
+          - "とおりまーす、ありがとう！"
+          - "クールが通るよ、ちょっとよけてくれるかな？"
+        path_clear: "ありがとう！"
+      screen: { need_charge: "充電に向かっています", charging: "充電中", call_staff: "スタッフ待ち" }

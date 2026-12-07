@@ -1,0 +1,7 @@
+เติมแผ่นรองใต้ส่วนที่ลอย (≤2 มม.) · ไฟล์พิมพ์ PETG-CF ส่วน 2–3
+
+KOOL_V1_s02-03_plate2_PETG-CF.3mf · spine_collar_z818: เติม 3907 มม.³ (4.9 ก.) · ชนชิ้นอื่น: ไม่มี ✅
+KOOL_V1_s02-03_plate2_PETG-CF.3mf · spine_collar_z1140: ไม่มีส่วนลอย
+KOOL_V1_s02-03_plate2_PETG-CF.3mf · spine_collar_z728: เติม 2664 มม.³ (3.3 ก.) · ชนชิ้นอื่น: ไม่มี ✅
+KOOL_V1_s02-03_plate3_PETG-CF.3mf · spine_collar_z1000: เติม 1216 มม.³ (1.5 ก.) · ชนชิ้นอื่น: ไม่มี ✅
+KOOL_V1_s02-03_plate4_PETG-CF.3mf · spine_collar_z786: ไม่มีส่วนลอย
