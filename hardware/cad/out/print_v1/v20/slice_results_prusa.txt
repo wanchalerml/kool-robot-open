@@ -1,0 +1,26 @@
+KOOL_V1_ส่วน04_แขน_PETG-CF-joint_จาน1_v20_2026-12-08.stl|petgcf_joint| 415.01| 1d 15h 6m 58s
+KOOL_V1_ส่วน04_แขน_PETG-CF-struct_จาน1_v20_2026-12-08.stl|petgcf_struct| 107.21| 9h 32m 18s
+KOOL_V1_ส่วน04_แขน_PETG-CF-joint_จาน2_v20_2026-12-08.stl|petgcf_joint| 586.22| 2d 6h 39m 3s
+KOOL_V1_ส่วน04_แขน_PLA-ขาว-shell_จาน2_v20_2026-12-08.stl|pla_shell| 177.19| 17h 27m 17s
+KOOL_V1_ส่วน04_แขน_PLA-ขาว-shell_จาน1_v20_2026-12-08.stl|pla_shell| 379.98| 1d 17h 55m 52s
+KOOL_V1_ส่วน05_เอว-สะโพก_PETG-CF-struct_จาน1_v20_2026-12-08.stl|petgcf_struct| 86.39| 7h 44m 54s
+KOOL_V1_s02-03_plate2_PETG-CF.stl|petgcf_struct| 317.85| 1d 2h 31m 23s
+KOOL_V1_s02-03_plate3_PETG-CF.stl|petgcf_struct| 59.21| 4h 46m 9s
+KOOL_V1_s02-03_plate4_PETG-CF.stl|petgcf_struct| 133.78| 11h 34m 28s
+KOOL_V1_s02-03_plate5_PETG-CF.stl|petgcf_struct| 304.22| 1d 0h 56m 52s
+KOOL_V1_ส่วน04_แขน_PLA-ดำ-shell_จาน1_v20_2026-12-08.stl|pla_black| 288.17| 1d 6h 33m 37s
+KOOL_V1_ส่วน05_เอว-สะโพก_PLA-ดำ-shell_จาน1_v20_2026-12-08.stl|pla_black| 77.72| 8h 55m 5s
+KOOL_V1_ส่วน06_ขา_PETG-CF-struct_จาน1_v20_2026-12-08.stl|petgcf_struct| 159.04| 12h 19m 42s
+KOOL_V1_ส่วน06_ขา_PETG-CF-struct_จาน2_v20_2026-12-08.stl|petgcf_struct| 25.61| 1h 51m 0s
+KOOL_V1_ส่วน06_ขา_PLA-ขาว-shell_จาน1_v20_2026-12-08.stl|pla_shell| 626.27| 2d 5h 29m 11s
+KOOL_V1_ส่วน06_ขา_PLA-ขาว-shell_จาน2_v20_2026-12-08.stl|pla_shell| 395.16| 1d 9h 31m 4s
+KOOL_V1_ส่วน06_ขา_PLA-ดำ-shell_จาน1_v20_2026-12-08.stl|pla_black| 278.19| 1d 3h 43m 55s
+KOOL_V1_ส่วน07_อก_PLA-ขาว-shell_จาน1_v20_2026-12-08.stl|pla_shell| 481.22| 2d 3h 27m 19s
+KOOL_V1_ส่วน07_อก_PLA-ขาว-shell_จาน2_v20_2026-12-08.stl|pla_shell| 428.90| 1d 20h 12m 55s
+KOOL_V1_ส่วน07_อก_PLA-ขาว-shell_จาน3_v20_2026-12-08.stl|pla_shell| 181.58| 18h 39m 25s
+KOOL_V1_ส่วน11_หัว_PLA-ขาว-shell_จาน1_v20_2026-12-08.stl|pla_shell| 170.78| 15h 55m 37s
+KOOL_V1_ส่วน11_หัว_PLA-ขาว-shell_จาน2_v20_2026-12-08.stl|pla_shell| 199.29| 18h 30m 52s
+KOOL_V1_ส่วน11_หัว_PLA-ขาว-shell_จาน3_v20_2026-12-08.stl|pla_shell| 14.89| 2h 13m 31s
+KOOL_V1_ส่วน11_หัว_PLA-ดำ-shell_จาน1_v20_2026-12-08.stl|pla_black| 115.70| 12h 12m 55s
+TEST_คานทดสอบแขวน_PAHT-CF.stl|pahtcf_beam| 117.11| 13h 16m 30s
+ALLDONE

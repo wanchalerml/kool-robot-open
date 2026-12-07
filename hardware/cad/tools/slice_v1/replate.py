@@ -21,12 +21,14 @@ BED, EDGE, GAP = 256.0, 5.0, 10.0
 
 # จาน → [(ชื่อในจาน, ไฟล์ประกอบใหม่, ไฟล์ประกอบเดิม, สะท้อนซ้าย)]
 PLATES = {
-    2: [("spine_collar_z818", "ปลอกแกน_z818", "z818", False), ("spine_collar_z728", "ปลอกแกน_z728", "z728", False),
-        ("spine_collar_z1140", "ปลอกแกน_z1140", "z1140", False)],
+    # 7 ธ.ค. v19: ปลอก z818 เลิกใช้ (จุดยึดเอวย้ายไปปลอกมือจับเอว + ปลอก z786) · ปลอก z786 มีแขน/ครีบเอวล่าง → ใหญ่ขึ้น + พิมพ์ตั้ง → อยู่จาน 4 ชิ้นเดียว · คานไหล่ย้ายมาจาน 2
+    2: [("spine_collar_z728", "ปลอกแกน_z728", "z728", False), ("spine_collar_z1140", "ปลอกแกน_z1140", "z1140", False),
+        ("shoulder_beam_R", "คานไหล่ขวา", "beam", False), ("shoulder_beam_L", "คานไหล่ขวา", "beam", True)],
     3: [("spine_collar_z1000", "ปลอกแกน_z1000", "z1000", False)],
-    4: [("spine_collar_z786", "ปลอกแกน_z786", "z786", False), ("shoulder_beam_R", "คานไหล่ขวา", "beam", False),
-        ("shoulder_beam_L", "คานไหล่ขวา", "beam", True)],
+    4: [("spine_collar_z786", "ปลอกแกน_z786", "z786", False)],
 }
+OLDPLATE = {"shoulder_beam_R": 4, "shoulder_beam_L": 4}       # ทิศวางเดิมของคานไหล่อยู่ในจาน 4 ของ 2baf1b6
+UPRIGHT = {"spine_collar_z786"}                                # v19: วางตั้งตามท่าประกอบ (ก้นวง z 779 + ครีบแขนเอวล่าง ลงเตียง) · เดิมคว่ำ = แขนเอวล่างจะอยู่ใต้เตียง
 FLIP = np.diag([1.0, -1.0, 1.0, 1.0])
 # ชิ้นคอ (คอเทา ก. 7 ธ.ค. 20:26): ทิศวางเลือกใหม่ (หน้าฝืดคอต้องเป็นผิวบน → ฐานคอตั้ง · คอบนกลับหัว)
 NECK = {5: [("neck_upper_head_frame", "show_v1_frame_upper_คอบน_โครงหัว", "flip"), ("neck_base", "show_v1_frame_upper_ฐานคอ", "up")]}   # จาน 5 = ชิ้นคอทั้ง 2 · จาน 3 = z1000 อย่างเดียว
@@ -81,11 +83,35 @@ def pack(items):
     return [pos[i] for i in range(len(items))]
 
 
+def pack_rot(parts):
+    """rectpack (หมุน 90° ได้) · หมุนชิ้นที่ต้องหมุนจริง · คืนตำแหน่งมุมล่างซ้าย"""
+    import rectpack
+    pk = rectpack.newPacker(rotation=True)
+    for i, m in enumerate(parts):
+        w, d = m.extents[:2]
+        pk.add_rect(int(math.ceil(w)) + int(GAP), int(math.ceil(d)) + int(GAP), rid=i)
+    pk.add_bin(int(BED - 2 * EDGE + GAP), int(BED - 2 * EDGE + GAP))
+    pk.pack()
+    rs = pk.rect_list()
+    if len(rs) < len(parts):
+        return None
+    pos = [None] * len(parts)
+    for _, x, y, w, h, i in rs:
+        m = parts[i]
+        if (w - int(GAP) != int(math.ceil(m.extents[0]))) and abs(m.extents[0] - m.extents[1]) > 1:
+            m.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [0, 0, 1]))
+            m.apply_translation([-m.bounds[0][0], -m.bounds[0][1], 0.0])
+        pos[i] = (EDGE + x, EDGE + y)
+    return pos
+
+
 def main():
-    rep = ["จาน PETG-CF ส่วน 2–3 ใหม่ (เปลือก Meshy · v18 7 ธ.ค.) · ปลอกแกน/คานไหล่ทิศวางเดิม · ชิ้นคอทิศใหม่ · ไม่รวม z982 (พิมพ์แล้ว)", ""]
+    rep = ["จาน PETG-CF ส่วน 2–3 ใหม่ (เปลือก Meshy · v18 7 ธ.ค. · v19: ไม่มี z818 · z786 ตั้ง จานเดียว · คานไหล่ → จาน 2) · ปลอกแกน/คานไหล่ทิศวางเดิม · ชิ้นคอทิศใหม่ · ไม่รวม z982 (พิมพ์แล้ว)", ""]
     for pl in sorted(set(PLATES) | set(NECK)):
         spec = PLATES.get(pl, [])
-        old = {g.metadata.get("name"): g for g in trimesh.load(os.path.join(OLD, f"p{pl}.3mf")).dump()} if spec else {}
+        old = {}
+        for q in sorted({OLDPLATE.get(nm, pl) for nm, *_ in spec}):
+            old.update({g.metadata.get("name"): g for g in trimesh.load(os.path.join(OLD, f"p{q}.3mf")).dump()})
         parts, extra = [], []
         for name, fn, how in NECK.get(pl, []):
             m = trimesh.load(os.path.join(OUT, fn + ".stl"))
@@ -98,9 +124,12 @@ def main():
             A1 = trimesh.load(os.path.join(OUT, f"show_v1_shell6_{new_fn}.stl"))
             if mir:
                 A0.apply_transform(FLIP); A1.apply_transform(FLIP)
-            T, _, cost = trimesh.registration.procrustes(A0.vertices, old[name].vertices, reflection=False, scale=False, return_cost=True)
-            assert cost < 1e-4, (pl, name, cost)
-            m = A1.copy(); m.apply_transform(T)
+            if name in UPRIGHT:
+                m = A1.copy()
+            else:
+                T, _, cost = trimesh.registration.procrustes(A0.vertices, old[name].vertices, reflection=False, scale=False, return_cost=True)
+                assert cost < 1e-4, (pl, name, cost)
+                m = A1.copy(); m.apply_transform(T)
             m.apply_translation([0.0, 0.0, -m.bounds[0][2]])
             m.metadata["name"] = name
             parts.append(m)
@@ -108,6 +137,8 @@ def main():
             for m in parts:
                 m.apply_translation([-m.bounds[0][0], -m.bounds[0][1], 0.0])
             pos = pack(parts)
+            if pos is None:                                    # v19: ลองหมุนชิ้น 90° รอบแกน z (ทิศวางบนเตียงเดิม) แล้วจัดใหม่
+                pos = pack_rot(parts)
             assert pos is not None, f"จาน {pl}: ไม่พอที่"
             for m, (x, y) in zip(parts, pos):
                 m.apply_translation([x, y, 0.0])

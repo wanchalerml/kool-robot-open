@@ -83,6 +83,8 @@ drive:                           # หุ่นพูดตามเหตุก
     need_charge: "กำลังไปชาร์จแบต"
     charging: "กำลังชาร์จแบต"
     call_staff: "รอทีมงานช่วยครับ"
+    blocked_zone: "หยุด: เขตห้ามเข้า"          # blocked_map why=zone/cliff (แชท robot-drive 8 ธ.ค.) — ไม่พูดขอทาง ให้ทีมงานมาช่วย
+    blocked_cliff: "หยุด: ขอบพื้น"
 
 cached_answers: []             # คำตอบมาตรฐานที่เพิ่มเรื่อย ๆ (จาก `python -m voice suggest` → ทีมงานตรวจแล้วใส่)
                                  # สมองถูกสั่งให้ตอบด้วยข้อความนี้ตรงตัว → เล่นเสียงจากแคช ไม่เสียค่าเสียงสด
@@ -171,7 +173,7 @@ i18n:
           - "Can I squeeze past, please? Thank you!"
           - "Coming through! Could you step aside a tiny bit?"
         path_clear: "Thank you so much!"
-      screen: { need_charge: "Going to charge", charging: "Charging", call_staff: "Waiting for staff" }
+      screen: { need_charge: "Going to charge", charging: "Charging", call_staff: "Waiting for staff", blocked_zone: "Stopped: no-go zone", blocked_cliff: "Stopped: floor edge" }
   zh:
     script:
       greet:
@@ -216,7 +218,7 @@ i18n:
           - "可以借过一下吗？谢谢你！"
           - "我要过去啦，请让一下好吗？"
         path_clear: "谢谢你！"
-      screen: { need_charge: "正在去充电", charging: "正在充电", call_staff: "等待工作人员" }
+      screen: { need_charge: "正在去充电", charging: "正在充电", call_staff: "等待工作人员", blocked_zone: "已停止：禁入区域", blocked_cliff: "已停止：地面边缘" }
   ja:
     script:
       greet:
@@ -261,4 +263,4 @@ i18n:
           - "とおりまーす、ありがとう！"
           - "クールが通るよ、ちょっとよけてくれるかな？"
         path_clear: "ありがとう！"
-      screen: { need_charge: "充電に向かっています", charging: "充電中", call_staff: "スタッフ待ち" }
+      screen: { need_charge: "充電に向かっています", charging: "充電中", call_staff: "スタッフ待ち", blocked_zone: "停止：進入禁止エリア", blocked_cliff: "停止：床の端" }
