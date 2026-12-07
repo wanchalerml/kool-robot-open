@@ -132,7 +132,7 @@ def main():
             rows.append(dict(sec=s, name=nm, file=f, side=sd, mat=p["mat"], plate="(ยังไม่ทำจาน)", status="รอ: " + SECT[s][2], body=-1))
     for f in sorted(os.listdir(OUT)):
         if f.startswith("show_v1_tray_") and f.endswith(".stl"):
-            rows.append(dict(sec=14, name=f[13:-4], file=f, side="", mat="PAHT-CF", plate="(ยังไม่ทำจาน)", status="รอ: " + SECT[14][2], body=-1))
+            rows.append(dict(sec=14, name=f[13:-4], file=f, side="", mat="TPU" if "TPU" in f else "PAHT-CF", plate="(ยังไม่ทำจาน)", status="รอ: " + SECT[14][2], body=-1))
     # เลขชิ้น
     out = []
     for s in ORDER:
