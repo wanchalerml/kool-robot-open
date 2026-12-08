@@ -86,13 +86,27 @@ def flat_rot(r):
     return r
 
 
+# 8 ธ.ค. ข้อมือเรียบ: แขนล่างไม่ต้องแบ่ง 2 ท่อนแล้ว → เปลือกขาวแขนลงจานเดียวได้ แต่แยก ต้นแขน / แขนล่าง เป็น 2 จานเหมือนเดิม
+# (งานสั้นลง เสียแล้วเสียน้อย · เลขจาน 01–27 คงเดิม ไม่ต้องเปลี่ยนชื่อไฟล์ที่ส่งให้ แล้ว)
+SPLIT_BY = {(4, "PLA-ขาว"): lambda label: 0 if label.startswith("ต้นแขน") else 1}
 SKIP_FRAG = {"ข้อมือ_ซีกบน"}   # v20 8 ธ.ค.: วงผิวบาง 2 ก้อนลอยในถ้วยข้อมือ ห่างชิ้นหลัก ~1 มม. ไม่ยึดกับอะไร (ภาพ /tmp/frag) → ไม่พิมพ์
+def _wrist_down():
+    import importlib, sys as _s
+    _s.path.insert(0, os.path.join(HERE, "..", "..", "show_v1"))
+    A_ = importlib.import_module("v1_ai")
+    a = np.asarray(A_.KNOBS["ข้อมือ"][1], float)
+    return -a / np.linalg.norm(a)
+
+
+FACE_DOWN = {"มือขวา_ปลอกข้อมือ": _wrist_down}   # 8 ธ.ค.: ฝาบนปลอกข้อมือ (หน้าเรียบชนข้อมือ) ลงเตียง · ผิวนอก = ทิศ −aW
 UPRIGHT = ("ปลอกมือจับ",)   # v19: วางตั้งตามท่าประกอบ (ก้นวง + ครีบแขนเอวลงเตียง · ชั้นพิมพ์ตามแนวแขน = แขนแข็ง) แทนนอนบนหน้าผ่า
 
 
-def orient(b, upright=False):
+def orient(b, upright=False, down=None):
     best = None
-    for T in ([np.eye(4)] if upright else cands(b)):
+    if down is not None:
+        Tdn = trimesh.geometry.align_vectors(np.asarray(down, float), [0, 0, -1.0])
+    for T in ([np.eye(4)] if upright else ([Tdn] if down is not None else cands(b))):
         r = b.copy(); r.apply_transform(T); r.apply_translation(-r.bounds[0])
         if r.extents[2] > BED - 2:
             continue
@@ -156,7 +170,11 @@ def main():
             rep.append(f"   🕳️ {short(p['file'])}: ช่องว่างภายใน {abs(b.volume) / 1000:.2f} ซม.³ → อยู่ในชิ้นเดิม (ไม่แยกพิมพ์)")
         bodies = keep
         for j, b in enumerate(bodies):
-            o = orient(b, upright=short(p["file"]).startswith(UPRIGHT))
+            fd = FACE_DOWN.get(short(p["file"]))
+            dn = fd() if fd else None
+            if dn is not None and "ซ้าย" in str(p.get("side", "")) + str(p.get("name", "")):
+                dn = dn * np.array([1, -1, 1])
+            o = orient(b, upright=short(p["file"]).startswith(UPRIGHT), down=dn)
             nm = short(p["file"]) + (f"_{j + 1}" if len(bodies) > 1 else "")
             if o is None:
                 rep.append(f"❌ วางไม่ลงเตียง: {nm} {b.extents.round(0).tolist()}"); continue
@@ -173,16 +191,21 @@ def main():
                 mm.metadata["name"] = label
                 groups.setdefault(key, []).append((mm, label, bed, over, flo))
     summary = []
-    for (s, mat, prof), items in sorted(groups.items()):
+    for (s, mat, prof), items_all in sorted(groups.items()):
+      sp = SPLIT_BY.get((s, mat))
+      subs = [[it for it in items_all if sp(it[1]) == g] for g in sorted({sp(it[1]) for it in items_all})] if sp else [items_all]
+      nb = 0
+      for items in subs:
         pk = rectpack.newPacker(rotation=True, pack_algo=rectpack.MaxRectsBssf, sort_algo=rectpack.SORT_AREA)
         for i, (mm, *_rest) in enumerate(items):
             pk.add_rect(mm.extents[0] + GAP, mm.extents[1] + GAP, rid=i)
         for _ in range(len(items)):
             pk.add_bin(BED - 2 * EDGE + GAP, BED - 2 * EDGE + GAP)
         pk.pack()
-        for bi, abin in enumerate(pk):
+        for abin in pk:
             if len(abin) == 0:
                 continue
+            bi = nb; nb += 1
             sc = trimesh.Scene()
             names = []
             for rect in abin:
